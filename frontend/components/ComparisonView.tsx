@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { ComparisonResult } from '@/types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { TrendingDown, Award, Activity, Zap } from 'lucide-react';
+import { TrendingDown, TrendingUp, Award, Activity, Zap } from 'lucide-react';
 
 interface ComparisonViewProps {
   comparison: ComparisonResult;
@@ -31,6 +31,11 @@ export default function ComparisonView({ comparison }: ComparisonViewProps) {
   const wImprove = trad.averageWaitingTime > 0 ? ((trad.averageWaitingTime - opt.averageWaitingTime) / trad.averageWaitingTime) * 100 : 0;
   const tImprove = trad.averageTurnaroundTime > 0 ? ((trad.averageTurnaroundTime - opt.averageTurnaroundTime) / trad.averageTurnaroundTime) * 100 : 0;
 
+  const isASQWinner = comparison.betterAlgorithm.includes('ASQ');
+  const winnerEfficiency = isASQWinner
+    ? (trad.averageWaitingTime > 0 ? ((trad.averageWaitingTime - opt.averageWaitingTime) / trad.averageWaitingTime) * 100 : 0)
+    : (opt.averageWaitingTime > 0 ? ((opt.averageWaitingTime - trad.averageWaitingTime) / opt.averageWaitingTime) * 100 : 0);
+
   const chartData = [
     { name: 'Avg Wait', 'Traditional SJF': trad.averageWaitingTime, 'ASQ-SJF': opt.averageWaitingTime },
     { name: 'Avg Turnaround', 'Traditional SJF': trad.averageTurnaroundTime, 'ASQ-SJF': opt.averageTurnaroundTime },
@@ -53,6 +58,20 @@ export default function ComparisonView({ comparison }: ComparisonViewProps) {
     return null;
   };
 
+  const waitingDelta = comparison.waitingTimeImprovement;
+  const waitingValue = waitingDelta >= 0 ? `-${waitingDelta.toFixed(2)} ms` : `+${Math.abs(waitingDelta).toFixed(2)} ms`;
+  const waitingSub = waitingDelta >= 0 ? 'Waiting Time Reduction' : 'Waiting Time Increase';
+  const waitingIcon = waitingDelta >= 0 
+    ? <TrendingDown className="w-5 h-5 text-emerald-400" />
+    : <TrendingUp className="w-5 h-5 text-amber-500" />;
+
+  const turnaroundDelta = comparison.turnaroundTimeImprovement;
+  const turnaroundValue = turnaroundDelta >= 0 ? `-${turnaroundDelta.toFixed(0)} ms` : `+${Math.abs(turnaroundDelta).toFixed(0)} ms`;
+  const turnaroundSub = turnaroundDelta >= 0 ? 'Total Turnaround Saved' : 'Total Turnaround Added';
+  const turnaroundIcon = turnaroundDelta >= 0 
+    ? <TrendingDown className="w-5 h-5 text-emerald-400" />
+    : <TrendingUp className="w-5 h-5 text-amber-500" />;
+
   return (
     <div className="space-y-6">
 
@@ -72,9 +91,9 @@ export default function ComparisonView({ comparison }: ComparisonViewProps) {
             </div>
           </div>
           <div className="text-right">
-            <span className="text-[8px] font-mono-tech text-slate-600 block uppercase">Efficiency Score</span>
+            <span className="text-[8px] font-mono-tech text-slate-600 block uppercase">Winner Efficiency Score</span>
             <div className="text-3xl font-bold font-orbitron text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-amber-400">
-              +<AnimatedCounter value={Math.max(0, wImprove)} />%
+              +{winnerEfficiency >= 0 ? <AnimatedCounter value={winnerEfficiency} /> : 0}%
             </div>
           </div>
         </div>
@@ -83,8 +102,8 @@ export default function ComparisonView({ comparison }: ComparisonViewProps) {
       {/* Stats cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Wait Time Delta', value: `-${comparison.waitingTimeImprovement.toFixed(2)} ms`, sub: 'Waiting Time Reduction', pct: wImprove, icon: <TrendingDown className="w-5 h-5 text-emerald-400" /> },
-          { label: 'Turnaround Delta', value: `-${comparison.turnaroundTimeImprovement.toFixed(0)} ms`, sub: 'Total Turnaround Saved', pct: tImprove, icon: <TrendingDown className="w-5 h-5 text-emerald-400" /> },
+          { label: 'Wait Time Delta', value: waitingValue, sub: waitingSub, pct: wImprove, icon: waitingIcon },
+          { label: 'Turnaround Delta', value: turnaroundValue, sub: turnaroundSub, pct: tImprove, icon: turnaroundIcon },
           { label: 'Avg Wait Contrast', value: null, sub: null, pct: null, icon: <Activity className="w-5 h-5 text-emerald-400" />, custom: (
             <div className="space-y-1">
               <div className="flex justify-between text-xs font-mono-tech"><span className="text-slate-500">TRAD:</span><span className="text-slate-300">{trad.averageWaitingTime.toFixed(2)} ms</span></div>
@@ -114,7 +133,9 @@ export default function ComparisonView({ comparison }: ComparisonViewProps) {
             {card.pct !== null && (
               <div className="text-[9px] font-mono-tech border-t border-slate-900/40 pt-2 flex justify-between">
                 <span className="text-slate-600">Improvement:</span>
-                <span className="text-emerald-400 font-bold">+{card.pct!.toFixed(1)}%</span>
+                <span className={`font-bold ${card.pct >= 0 ? 'text-emerald-400' : 'text-amber-500'}`}>
+                  {card.pct >= 0 ? `+${card.pct.toFixed(1)}%` : `${card.pct.toFixed(1)}%`}
+                </span>
               </div>
             )}
           </div>
@@ -130,14 +151,14 @@ export default function ComparisonView({ comparison }: ComparisonViewProps) {
           </div>
           <span className="text-[8px] font-mono-tech text-slate-600">SCALE: MS</span>
         </div>
-        <div className="h-72 w-full text-xs">
+        <div className="h-80 w-full text-xs">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+            <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 25 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.02)" vertical={false} />
               <XAxis dataKey="name" stroke="rgba(255,255,255,0.3)" tick={{ fontFamily: 'Share Tech Mono', fontSize: 10 }} />
               <YAxis stroke="rgba(255,255,255,0.3)" tick={{ fontFamily: 'Share Tech Mono', fontSize: 10 }} />
               <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.015)' }} />
-              <Legend wrapperStyle={{ fontFamily: 'Share Tech Mono', color: 'rgba(255,255,255,0.6)', fontSize: '10px' }} />
+              <Legend wrapperStyle={{ fontFamily: 'Share Tech Mono', color: 'rgba(255,255,255,0.6)', fontSize: '10px', paddingTop: '10px' }} />
               <Bar dataKey="Traditional SJF" fill="#ffc800" radius={[4, 4, 0, 0]} opacity={0.75} />
               <Bar dataKey="ASQ-SJF" fill="#0df276" radius={[4, 4, 0, 0]} />
             </BarChart>

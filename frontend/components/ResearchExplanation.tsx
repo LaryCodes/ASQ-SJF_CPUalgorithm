@@ -7,6 +7,7 @@ import { Cpu, ShieldAlert, Award, Clock, Shuffle, ArrowRight } from 'lucide-reac
 interface ExplCard {
   id: string;
   title: string;
+  shortTitle: string;
   icon: React.ReactNode;
   tag: string;
   summary: string;
@@ -22,6 +23,7 @@ export default function ResearchExplanation() {
     {
       id: 'dynamic-quantum',
       title: 'Dynamic Time Quantum',
+      shortTitle: 'Dynamic TQ',
       tag: 'Adaptive Execution Limits',
       icon: <Clock className="w-5 h-5 text-emerald-400" />,
       summary: 'Eliminates arbitrary static slices. Calculates a customized quantum at engine start based on global arrival characteristics.',
@@ -49,6 +51,7 @@ export default function ResearchExplanation() {
     {
       id: 'aging-mechanism',
       title: 'Aging Engine',
+      shortTitle: 'Aging Engine',
       tag: 'Starvation Prevention',
       icon: <ShieldAlert className="w-5 h-5 text-amber-400" />,
       summary: 'Ensures older processes waiting in the Ready Queue steadily accumulate waiting bonuses, dynamically lowering their sorting score to avoid CPU starvation.',
@@ -84,6 +87,7 @@ export default function ResearchExplanation() {
     {
       id: 'adaptive-priority',
       title: 'Adaptive Priority Calculation',
+      shortTitle: 'Adaptive Priority',
       tag: 'Multi-criteria Sorting',
       icon: <Award className="w-5 h-5 text-orange-400" />,
       summary: 'Calculates runtime priority by dynamically comparing remaining CPU requirements against waiting time penalty. Forces automatic queue reshuffling.',
@@ -114,7 +118,8 @@ export default function ResearchExplanation() {
     },
     {
       id: 'anti-starvation',
-      title: 'Anti-Starvation',
+      title: 'Anti-Starvation Bound',
+      shortTitle: 'Anti-Starvation',
       tag: 'Bounded Latency Guarantee',
       icon: <Shuffle className="w-5 h-5 text-emerald-400" />,
       summary: 'Traditional SJF allows short processes to continuously bypass heavy jobs, causing infinite starvation. ASQ-SJF guarantees a bound on waiting times.',
@@ -142,6 +147,7 @@ export default function ResearchExplanation() {
     {
       id: 'hybrid-approach',
       title: 'Hybrid Preemptive Strategy',
+      shortTitle: 'Hybrid Strategy',
       tag: 'SJF + Round Robin + Priority',
       icon: <Cpu className="w-5 h-5 text-emerald-400" />,
       summary: 'Uses a smart preemption threshold. Avoids splitting processes if they are within a single quantum of completing, maximizing CPU throughput.',
@@ -189,48 +195,63 @@ export default function ResearchExplanation() {
                   : 'text-slate-500 hover:text-slate-300'
               }`}
             >
-              {card.title.split(' ')[0]}
+              {card.shortTitle}
             </button>
           ))}
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[280px] relative z-10">
-        <div className="lg:col-span-5 flex flex-col justify-between space-y-4">
-          <div className="flex-1 flex flex-col justify-center">{activeCard.diagram}</div>
-          {activeCard.mathFormula && (
-            <div className="p-3 bg-slate-950/60 border border-slate-900/40 rounded-lg">
-              <div className="text-[8px] uppercase font-orbitron text-slate-600 mb-1">Formula</div>
-              <div className="text-xs font-mono-tech text-emerald-400 overflow-x-auto whitespace-nowrap">{activeCard.mathFormula}</div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeCardId}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.2 }}
+            className="lg:col-span-12 grid grid-cols-1 lg:grid-cols-12 gap-6 h-full"
+          >
+            <div className="lg:col-span-5 flex flex-col justify-between space-y-4">
+              <div className="flex-1 flex flex-col justify-center">{activeCard.diagram}</div>
+              {activeCard.mathFormula ? (
+                <div className="p-3 bg-slate-950/60 border border-slate-900/40 rounded-lg">
+                  <div className="text-[8px] uppercase font-orbitron text-slate-600 mb-1">Formula</div>
+                  <div className="text-xs font-mono-tech text-emerald-400 overflow-x-auto whitespace-nowrap">{activeCard.mathFormula}</div>
+                </div>
+              ) : (
+                <div className="p-3 bg-slate-950/20 border border-slate-900/20 rounded-lg flex items-center justify-center min-h-[50px]">
+                  <span className="text-[9px] font-orbitron text-slate-700 uppercase tracking-wider">Concept-driven mechanism</span>
+                </div>
+              )}
             </div>
-          )}
-        </div>
 
-        <div className="lg:col-span-7 flex flex-col justify-between">
-          <div className="space-y-4">
-            <div className="flex items-center space-x-2">
-              <div className="p-1.5 bg-slate-900/60 border border-slate-800 rounded-lg">{activeCard.icon}</div>
-              <div>
-                <span className="text-[9px] font-orbitron tracking-widest text-amber-500/80 uppercase">{activeCard.tag}</span>
-                <h3 className="text-base font-bold text-slate-100 font-orbitron">{activeCard.title}</h3>
+            <div className="lg:col-span-7 flex flex-col justify-between">
+              <div className="space-y-4">
+                <div className="flex items-center space-x-2">
+                  <div className="p-1.5 bg-slate-900/60 border border-slate-800 rounded-lg">{activeCard.icon}</div>
+                  <div>
+                    <span className="text-[9px] font-orbitron tracking-widest text-amber-500/80 uppercase">{activeCard.tag}</span>
+                    <h3 className="text-base font-bold text-slate-100 font-orbitron">{activeCard.title}</h3>
+                  </div>
+                </div>
+                <p className="text-sm text-slate-400 leading-relaxed">{activeCard.summary}</p>
+                <div className="space-y-2 border-t border-slate-900/40 pt-3">
+                  <div className="text-[8px] uppercase tracking-wider font-orbitron text-slate-600 mb-1">Key Advantages</div>
+                  {activeCard.highlights.map((h, i) => (
+                    <div key={i} className="flex items-start text-xs text-slate-400 space-x-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-1.5 flex-shrink-0 shadow-[0_0_4px_#0df276]" />
+                      <span>{h}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="text-[9px] font-mono-tech text-slate-600 mt-6 pt-2 border-t border-slate-900/40 flex justify-between items-center">
+                <span>ASQ-SJF SIMULATION MODULE</span>
+                <span className="text-emerald-500/40 font-orbitron animate-pulse-glow">ACTIVE</span>
               </div>
             </div>
-            <p className="text-sm text-slate-400 leading-relaxed">{activeCard.summary}</p>
-            <div className="space-y-2 border-t border-slate-900/40 pt-3">
-              <div className="text-[8px] uppercase tracking-wider font-orbitron text-slate-600 mb-1">Key Advantages</div>
-              {activeCard.highlights.map((h, i) => (
-                <div key={i} className="flex items-start text-xs text-slate-400 space-x-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-1.5 flex-shrink-0 shadow-[0_0_4px_#0df276]" />
-                  <span>{h}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="text-[9px] font-mono-tech text-slate-600 mt-6 pt-2 border-t border-slate-900/40 flex justify-between items-center">
-            <span>ASQ-SJF SIMULATION MODULE</span>
-            <span className="text-emerald-500/40 font-orbitron animate-pulse-glow">ACTIVE</span>
-          </div>
-        </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
     </div>
   );

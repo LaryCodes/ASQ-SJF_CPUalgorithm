@@ -39,6 +39,7 @@ export default function Home() {
   // Custom display/mode settings
   const [isPresentationMode, setIsPresentationMode] = useState(false);
   const [isPoweringOn, setIsPoweringOn] = useState(false);
+  const [activeStep, setActiveStep] = useState<number>(1);
 
   // Create a persistent mapping of Process ID to a specific color
   const colorMap = useMemo(() => {
@@ -70,6 +71,7 @@ export default function Home() {
       setTimeout(() => {
         setIsPoweringOn(false);
         setIsPlaying(true);
+        setActiveStep(3); // Auto transition to Step 3 on successful run
       }, 1500);
 
     } catch (err: any) {
@@ -226,20 +228,25 @@ export default function Home() {
   }, [comparisonResult, currentTime, simAlg, originalProcesses]);
 
   return (
-    <main className="min-h-screen relative text-slate-100 flex flex-col justify-between">
+    <main className="min-h-screen relative text-slate-100 flex flex-col justify-between mesh-bg">
 
       {/* Animated Motherboard canvas */}
       <MotherboardBackground />
 
-      {/* Header bar */}
-      <header className="border-b border-emerald-900/20 bg-[#030806]/90 backdrop-blur-xl sticky top-0 z-40 px-4 py-3.5">
+      {/* Header bar — true glassmorphism */}
+      <header className="border-b border-emerald-900/15 sticky top-0 z-40 px-4 py-3.5" style={{
+        background: 'rgba(3, 8, 5, 0.45)',
+        backdropFilter: 'blur(24px) saturate(1.8)',
+        WebkitBackdropFilter: 'blur(24px) saturate(1.8)',
+        boxShadow: '0 4px 30px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.03)'
+      }}>
         <div className="container mx-auto max-w-7xl flex flex-col sm:flex-row justify-between items-center gap-4">
           <div className="flex items-center space-x-3">
             <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-400 to-amber-500 flex items-center justify-center shadow-[0_0_18px_rgba(13,242,118,0.25)]">
               <span className="font-orbitron font-black text-slate-950 text-sm">ASQ</span>
             </div>
             <div>
-              <h1 className="text-sm font-bold font-orbitron tracking-widest text-slate-100 uppercase">
+              <h1 className="text-sm font-bold font-orbitron tracking-widest gradient-text uppercase">
                 ASQ-SJF SCHEDULER ENGINE
               </h1>
               <div className="flex items-center space-x-1.5 mt-0.5">
@@ -269,7 +276,7 @@ export default function Home() {
       </header>
 
       {/* Main Container */}
-      <div className="container mx-auto px-4 py-8 max-w-7xl flex-1 space-y-8">
+      <div className="container mx-auto px-4 py-5 max-w-7xl flex-1 space-y-6">
 
         {/* Cinematic Powering On / Initialization Overlay */}
         <AnimatePresence>
@@ -302,45 +309,69 @@ export default function Home() {
           )}
         </AnimatePresence>
 
-        {/* Setup panels (hides during presentation mode) */}
+        {/* Futuristic Stepped Progress Indicator */}
         {!isPresentationMode && (
-          <motion.div
-            initial={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="space-y-8"
-          >
-            {/* 1. Process Input Section */}
-            <ProcessInput onProcessesSubmit={handleProcessesSubmit} isLoading={isLoading} />
+          <div className="w-full max-w-2xl mx-auto mb-8 px-4 relative z-20">
+            <div className="relative flex items-center justify-between w-full">
+              {/* Background line */}
+              <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-[2px] bg-slate-950 border-b border-slate-900" />
+              {/* Active progress line */}
+              <div 
+                className="absolute left-0 top-1/2 -translate-y-1/2 h-[2px] bg-gradient-to-r from-emerald-500 to-amber-500 transition-all duration-500" 
+                style={{ width: activeStep === 1 ? '0%' : activeStep === 2 ? '50%' : '100%' }}
+              />
 
-            {/* Error notifications */}
-            {error && (
-              <div className="p-4 glass-panel rounded-xl flex items-start gap-3 border-l-4 border-l-amber-500">
-                <AlertTriangle className="text-amber-400 w-5 h-5 flex-shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="text-xs font-bold font-orbitron text-amber-400 uppercase tracking-widest">
-                    Link Interrupted
-                  </h4>
-                  <p className="text-xs text-slate-400 mt-1">{error}</p>
-                </div>
-              </div>
-            )}
-
-            {/* Research and Concept explanation */}
-            {!comparisonResult && <ResearchExplanation />}
-          </motion.div>
+              {[
+                { step: 1, label: 'Theory Lab', desc: 'ASQ-SJF Primer' },
+                { step: 2, label: 'Configuration', desc: 'Process setup' },
+                { step: 3, label: 'Simulation Core', desc: 'Realtime deck', disabled: !comparisonResult }
+              ].map((s) => {
+                const isActive = activeStep === s.step;
+                const isCompleted = activeStep > s.step;
+                const isDisabled = s.disabled;
+                
+                return (
+                  <button
+                    key={s.step}
+                    disabled={isDisabled}
+                    onClick={() => setActiveStep(s.step)}
+                    className="relative flex flex-col items-center group focus:outline-none z-10"
+                    title={isDisabled ? "Simulate a process configuration in Step 2 to unlock" : ""}
+                  >
+                    <div className={`w-8 h-8 rounded-full border flex items-center justify-center font-orbitron text-[10px] font-bold transition-all duration-300 ${
+                      isActive 
+                        ? 'bg-slate-950 border-emerald-400 text-emerald-400 shadow-[0_0_12px_rgba(13,242,118,0.45)]'
+                        : isCompleted
+                          ? 'bg-emerald-950/80 border-emerald-500 text-emerald-400'
+                          : isDisabled
+                            ? 'bg-slate-950 border-slate-900 text-slate-700 cursor-not-allowed'
+                            : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                    }`}>
+                      {isCompleted ? <Check className="w-3.5 h-3.5" /> : s.step}
+                    </div>
+                    <span className={`text-[9px] font-orbitron uppercase tracking-wider mt-2 font-bold transition-colors ${
+                      isActive ? 'text-emerald-400' : isDisabled ? 'text-slate-700' : 'text-slate-400 group-hover:text-slate-200'
+                    }`}>
+                      {s.label}
+                    </span>
+                    <span className="text-[7px] font-mono-tech text-slate-600 hidden sm:block">
+                      {s.desc}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         )}
 
-        {/* Execution simulator (appears after comparison results loaded) */}
-        {comparisonResult && (
-          <div className="space-y-8">
-
+        {/* normal flow: presentation vs wizard step display */}
+        {isPresentationMode && comparisonResult ? (
+          /* Presentation Mode overrides step controls & shows simulation core directly */
+          <div className="space-y-5">
             {/* Simulator Control deck */}
-            <div className="glass-panel rounded-2xl border border-emerald-900/15 p-6 relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-emerald-400/40 to-transparent" />
-
+            <div className="mb-card rounded-2xl p-4 relative overflow-hidden animated-border">
+              <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent" />
               <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-
-                {/* Active algorithm selector for playback visualizer */}
                 <div className="flex items-center space-x-3">
                   <span className="text-[10px] font-orbitron text-slate-500 uppercase tracking-wider block">
                     ACTIVE MONITOR PROTOCOL:
@@ -367,7 +398,6 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Main simulation controls */}
                 <div className="flex items-center space-x-3">
                   <button
                     onClick={() => { setIsPlaying(false); setCurrentTime(prev => Math.max(0, prev - 1)); }}
@@ -405,7 +435,6 @@ export default function Home() {
                   </button>
                 </div>
 
-                {/* Playback speed selector */}
                 <div className="flex items-center space-x-2">
                   <span className="text-[10px] font-orbitron text-slate-500 uppercase">SPEED:</span>
                   <div className="flex bg-slate-950/60 rounded-lg border border-slate-900 p-0.5">
@@ -423,10 +452,8 @@ export default function Home() {
                     ))}
                   </div>
                 </div>
-
               </div>
 
-              {/* Progress Scrub Slider */}
               <div className="mt-6 flex items-center space-x-4">
                 <span className="text-[9px] font-mono-tech text-slate-500">0ms</span>
                 <input
@@ -447,7 +474,6 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Visual execution stages pipeline */}
             <OSPipeline
               ramProcesses={simState.ramProcesses}
               readyQueue={simState.readyQueue}
@@ -457,7 +483,6 @@ export default function Home() {
               currentTime={currentTime}
             />
 
-            {/* Dashboard active monitors (CPU Core, Aging list, TQ calculator) */}
             <DashboardPanels
               runningProcess={simState.runningProcess}
               readyQueue={simState.readyQueue}
@@ -468,7 +493,6 @@ export default function Home() {
               algorithmName={simState.algorithmName}
             />
 
-            {/* Dual comparison Gantt timelines */}
             <GanttChart
               traditionalSegments={comparisonResult.traditionalSJF.ganttChart}
               optimizedSegments={comparisonResult.optimizedASQSJF.ganttChart}
@@ -476,10 +500,8 @@ export default function Home() {
               currentTime={currentTime}
             />
 
-            {/* Analytical improvements dashboard */}
             <ComparisonView comparison={comparisonResult} />
 
-            {/* Static result audit logs */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <ResultsTable
                 processes={comparisonResult.traditionalSJF.processes}
@@ -500,15 +522,235 @@ export default function Home() {
               />
             </div>
 
-            {/* Display research notes in presentation mode at bottom as an extra */}
-            {isPresentationMode && <ResearchExplanation />}
+            <ResearchExplanation />
+          </div>
+        ) : (
+          /* Normal Stepped Flow mode */
+          <div className="relative overflow-hidden min-h-[500px]">
+            <AnimatePresence mode="wait">
+              {activeStep === 1 && (
+                <motion.div
+                  key="step-1"
+                  initial={{ opacity: 0, x: -25 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 25 }}
+                  transition={{ duration: 0.25 }}
+                  className="space-y-6"
+                >
+                  <ResearchExplanation />
+                  <div className="flex justify-end pr-2">
+                    <motion.button
+                      whileHover={{ scale: 1.02, boxShadow: '0 0 15px rgba(16,185,129,0.2)' }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => setActiveStep(2)}
+                      className="px-6 py-3 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-500/30 text-emerald-400 font-orbitron font-bold text-xs flex items-center gap-2 transition-all"
+                    >
+                      PROCEED TO CONFIGURATION <SkipForward className="w-4 h-4" />
+                    </motion.button>
+                  </div>
+                </motion.div>
+              )}
 
+              {activeStep === 2 && (
+                <motion.div
+                  key="step-2"
+                  initial={{ opacity: 0, x: -25 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 25 }}
+                  transition={{ duration: 0.25 }}
+                  className="space-y-6"
+                >
+                  <ProcessInput onProcessesSubmit={handleProcessesSubmit} isLoading={isLoading} />
+                  
+                  {error && (
+                    <div className="p-4 glass-panel rounded-xl flex items-start gap-3 border-l-4 border-l-amber-500">
+                      <AlertTriangle className="text-amber-400 w-5 h-5 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <h4 className="text-xs font-bold font-orbitron text-amber-400 uppercase tracking-widest">
+                          Link Interrupted
+                        </h4>
+                        <p className="text-xs text-slate-400 mt-1">{error}</p>
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+
+              {activeStep === 3 && comparisonResult && (
+                <motion.div
+                  key="step-3"
+                  initial={{ opacity: 0, x: -25 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 25 }}
+                  transition={{ duration: 0.25 }}
+                  className="space-y-5"
+                >
+                  {/* Simulator Control deck */}
+                  <div className="mb-card rounded-2xl p-4 relative overflow-hidden animated-border">
+                    <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent" />
+                    <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+                      <div className="flex items-center space-x-3">
+                        <span className="text-[10px] font-orbitron text-slate-500 uppercase tracking-wider block">
+                          ACTIVE MONITOR PROTOCOL:
+                        </span>
+                        <div className="flex p-0.5 bg-slate-950/60 rounded-lg border border-slate-900">
+                          <button
+                            onClick={() => setSimAlg('asq-sjf')}
+                            className={`px-3 py-1.5 rounded-md text-[10px] font-orbitron font-bold tracking-wider transition-all ${simAlg === 'asq-sjf'
+                                ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-500/25 shadow-glow-emerald'
+                                : 'text-slate-500 hover:text-slate-300'
+                              }`}
+                          >
+                            ASQ-SJF (OPTIMIZED)
+                          </button>
+                          <button
+                            onClick={() => setSimAlg('traditional-sjf')}
+                            className={`px-3 py-1.5 rounded-md text-[10px] font-orbitron font-bold tracking-wider transition-all ${simAlg === 'traditional-sjf'
+                                ? 'bg-amber-950/40 text-amber-400 border border-amber-500/25 shadow-glow-amber'
+                                : 'text-slate-500 hover:text-slate-300'
+                              }`}
+                          >
+                            TRADITIONAL SJF
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center space-x-3">
+                        <button
+                          onClick={() => { setIsPlaying(false); setCurrentTime(prev => Math.max(0, prev - 1)); }}
+                          className="p-2 rounded-lg bg-slate-900/60 border border-slate-800 hover:border-emerald-500/30 text-slate-400 hover:text-emerald-400 transition-all"
+                          title="Step Backward"
+                        >
+                          <SkipBack className="w-4 h-4" />
+                        </button>
+
+                        <button
+                          onClick={() => setIsPlaying(!isPlaying)}
+                          className={`p-3 rounded-full border flex items-center justify-center transition-all shadow-lg ${isPlaying
+                              ? 'bg-emerald-500 border-emerald-400 text-slate-950 shadow-[0_0_20px_rgba(13,242,118,0.3)]'
+                              : 'bg-gradient-to-r from-emerald-400 to-amber-400 border-emerald-300 text-slate-950 shadow-[0_0_20px_rgba(13,242,118,0.25)]'
+                            }`}
+                          title={isPlaying ? 'Pause' : 'Play'}
+                        >
+                          {isPlaying ? <Pause className="w-4.5 h-4.5" /> : <Play className="w-4.5 h-4.5 fill-current" />}
+                        </button>
+
+                        <button
+                          onClick={() => { setIsPlaying(false); setCurrentTime(prev => Math.min(maxSimTime, prev + 1)); }}
+                          className="p-2 rounded-lg bg-slate-900/60 border border-slate-800 hover:border-emerald-500/30 text-slate-400 hover:text-emerald-400 transition-all"
+                          title="Step Forward"
+                        >
+                          <SkipForward className="w-4 h-4" />
+                        </button>
+
+                        <button
+                          onClick={() => { setIsPlaying(false); setCurrentTime(0); }}
+                          className="p-2 rounded-lg bg-slate-900/60 border border-slate-800 hover:border-amber-500/30 text-slate-400 hover:text-amber-400 transition-all"
+                          title="Reset Simulation"
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="flex items-center space-x-2">
+                        <span className="text-[10px] font-orbitron text-slate-500 uppercase">SPEED:</span>
+                        <div className="flex bg-slate-950/60 rounded-lg border border-slate-900 p-0.5">
+                          {[0.5, 1, 2, 4].map(speed => (
+                            <button
+                              key={speed}
+                              onClick={() => setPlaySpeed(speed)}
+                              className={`px-2 py-1 text-[9px] font-mono-tech rounded transition-all ${playSpeed === speed
+                                  ? 'bg-slate-900 text-emerald-400 font-bold'
+                                  : 'text-slate-600 hover:text-slate-400'
+                                }`}
+                            >
+                              {speed}x
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-6 flex items-center space-x-4">
+                      <span className="text-[9px] font-mono-tech text-slate-500">0ms</span>
+                      <input
+                        type="range"
+                        min="0"
+                        max={maxSimTime}
+                        value={currentTime}
+                        onChange={(e) => {
+                          setIsPlaying(false);
+                          setCurrentTime(parseInt(e.target.value) || 0);
+                        }}
+                        className="flex-1 h-1 bg-slate-950 rounded-lg appearance-none cursor-pointer accent-emerald-400 outline-none"
+                        style={{
+                          background: `linear-gradient(to right, #0df276 0%, #ffc800 ${(currentTime / maxSimTime) * 100}%, #0a1510 ${(currentTime / maxSimTime) * 100}%, #0a1510 100%)`
+                        }}
+                      />
+                      <span className="text-[9px] font-mono-tech text-slate-400">{maxSimTime}ms</span>
+                    </div>
+                  </div>
+
+                  <OSPipeline
+                    ramProcesses={simState.ramProcesses}
+                    readyQueue={simState.readyQueue}
+                    runningProcess={simState.runningProcess}
+                    completedProcesses={simState.completedProcesses}
+                    colorMap={colorMap}
+                    currentTime={currentTime}
+                  />
+
+                  <DashboardPanels
+                    runningProcess={simState.runningProcess}
+                    readyQueue={simState.readyQueue}
+                    currentTime={currentTime}
+                    timeQuantum={simState.timeQuantum}
+                    averageBurstTime={simState.averageBurstTime}
+                    totalProcessesCount={simState.totalProcessesCount}
+                    algorithmName={simState.algorithmName}
+                  />
+
+                  <GanttChart
+                    traditionalSegments={comparisonResult.traditionalSJF.ganttChart}
+                    optimizedSegments={comparisonResult.optimizedASQSJF.ganttChart}
+                    colorMap={colorMap}
+                    currentTime={currentTime}
+                  />
+
+                  <ComparisonView comparison={comparisonResult} />
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <ResultsTable
+                      processes={comparisonResult.traditionalSJF.processes}
+                      algorithmName={comparisonResult.traditionalSJF.algorithmName}
+                      averageWaitingTime={comparisonResult.traditionalSJF.averageWaitingTime}
+                      averageTurnaroundTime={comparisonResult.traditionalSJF.averageTurnaroundTime}
+                      totalTurnaroundTime={comparisonResult.traditionalSJF.totalTurnaroundTime}
+                      colorMap={colorMap}
+                    />
+                    <ResultsTable
+                      processes={comparisonResult.optimizedASQSJF.processes}
+                      algorithmName={comparisonResult.optimizedASQSJF.algorithmName}
+                      averageWaitingTime={comparisonResult.optimizedASQSJF.averageWaitingTime}
+                      averageTurnaroundTime={comparisonResult.optimizedASQSJF.averageTurnaroundTime}
+                      totalTurnaroundTime={comparisonResult.optimizedASQSJF.totalTurnaroundTime}
+                      timeQuantum={comparisonResult.optimizedASQSJF.timeQuantum}
+                      colorMap={colorMap}
+                    />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         )}
       </div>
 
       {/* Footer */}
-      <footer className="border-t border-emerald-900/15 bg-[#030806]/60 py-6 text-center text-slate-600 text-xs">
+      <footer className="border-t border-emerald-900/15 py-6 text-center text-slate-600 text-xs" style={{
+        background: 'rgba(3, 8, 5, 0.4)',
+        backdropFilter: 'blur(20px) saturate(1.5)',
+        WebkitBackdropFilter: 'blur(20px) saturate(1.5)',
+      }}>
         <div className="container mx-auto px-4 max-w-7xl flex flex-col sm:flex-row justify-between items-center gap-2 font-mono-tech">
           <p>© 2026 CPU Architecture Scheduling Simulation Lab. All rights reserved.</p>
           <div className="flex gap-4">
